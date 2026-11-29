@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Andromeda From the Backyard</title>
+<meta name="description" content="The Andromeda Galaxy photographed from a backyard in Scottsdale, Arizona with a Seestar S50 smart telescope: an interactive look at what is in the frame and how the image was made.">
+<style>html,body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;1,400&display=swap">
+<style>
+/* Layout: one dark observing-log column; the photograph leads with a side panel for what you tap; data panels follow in the order the night happened. Single committed dark look. */
+:root {
+  color-scheme: dark;
+  --sky: #070910;        /* page: night sky, slight blue bias */
+  --sky-2: #0d111c;      /* raised panels */
+  --rule: #1c2232;       /* hairlines, grid */
+  --star: #e7e9f0;       /* primary text */
+  --dim: #9aa2b6;        /* secondary text */
+  --core: #e8b673;       /* accent: the color of M31's bulge */
+  --kept: #338ced;       /* chart series 1 (dark step) */
+  --flag: #e76624;       /* chart series 2 (dark step) */
+  --font-display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-data: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+* { box-sizing: border-box; }
+body { background: var(--sky); color: var(--star); font: 16px/1.6 var(--font-body); }
+.wrap { max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0; }
+section { padding-block: 56px; border-top: 1px solid var(--rule); }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 600; text-wrap: balance; margin: 0; letter-spacing: 0.005em; }
+h1 { font-size: clamp(2.3rem, 6vw, 4.2rem); line-height: 1.02; font-weight: 700; }
+h2 { font-size: clamp(1.6rem, 3.4vw, 2.2rem); line-height: 1.1; }
+h3 { font-size: 1.15rem; }
+p { margin: 0; max-width: 65ch; }
+.eyebrow { font: 500 0.78rem/1.2 var(--font-data); letter-spacing: 0.12em; text-transform: uppercase; color: var(--core); }
+.dim { color: var(--dim); }
+.mono { font-family: var(--font-data); font-variant-numeric: tabular-nums; }
+.stack { display: flex; flex-direction: column; gap: 14px; }
+a { color: var(--core); }
+:focus-visible { outline: 2px solid var(--core); outline-offset: 3px; }
+
+/* hero */
+.hero { padding-block: 40px 56px; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); gap: 40px; align-items: start; }
+.frame { position: relative; width: 100%; aspect-ratio: 1380 / 1600; max-width: 100%; background: #000; border: 1px solid var(--rule); }
+.frame img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.spot { position: absolute; transform: translate(-50%, -50%); width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid rgba(232,182,115,0.85); background: transparent; cursor: pointer; padding: 0; transition: transform .15s ease, border-color .15s; }
+.spot::after { content: attr(data-short); position: absolute; left: 100%; top: 50%; transform: translate(6px, -50%); font: 500 0.72rem var(--font-data); color: var(--core); white-space: nowrap; text-shadow: 0 0 4px #000, 0 0 2px #000; pointer-events: none; }
+.spot.star { width: 26px; height: 26px; border-color: rgba(154,162,182,0.7); }
+.spot.star::after { color: var(--dim); }
+.spot:hover, .spot[aria-pressed="true"] { transform: translate(-50%, -50%) scale(1.18); border-color: var(--star); }
+.spot[aria-pressed="true"]::after { color: var(--star); }
+.frame.nolabels .spot { opacity: 0; pointer-events: none; }
+.compass { position: absolute; right: 12px; bottom: 12px; width: 64px; height: 64px; pointer-events: none; }
+.intro { display: flex; flex-direction: column; gap: 22px; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 16px); }
+.lede { font-size: 1.12rem; color: var(--star); }
+.toggle { align-self: flex-start; font: 500 0.8rem var(--font-data); background: transparent; color: var(--dim); border: 1px solid var(--rule); padding: 6px 12px; border-radius: 3px; cursor: pointer; }
+.toggle:hover { color: var(--star); border-color: var(--dim); }
+.card { background: var(--sky-2); border: 1px solid var(--rule); border-left: 2px solid var(--core); padding: 20px 22px; display: flex; flex-direction: column; gap: 10px; min-height: 230px; }
+.card .kind { font: 500 0.72rem var(--font-data); letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); }
+.card dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 6px 0 0; font-size: 0.9rem; }
+.card dt { font-family: var(--font-data); color: var(--dim); font-size: 0.8rem; padding-top: 2px; }
+.card dd { margin: 0; font-variant-numeric: tabular-nums; }
+.hint { font-size: 0.85rem; color: var(--dim); }
+
+/* figures strip */
+.figures { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--rule); border: 1px solid var(--rule); }
+.fig { background: var(--sky); padding: 18px 18px 16px; display: flex; flex-direction: column; gap: 4px; }
+.fig b { font: 600 clamp(1.6rem, 3vw, 2.2rem)/1 var(--font-display); color: var(--star); font-variant-numeric: tabular-nums; }
+.fig span { font-size: 0.86rem; color: var(--dim); }
+
+/* compare */
+.compare { position: relative; width: 100%; max-width: 760px; aspect-ratio: 1380 / 1600; margin-top: 26px; border: 1px solid var(--rule); background: #000; overflow: hidden; touch-action: pan-y; user-select: none; cursor: ew-resize; }
+.compare img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.compare .after { clip-path: inset(0 0 0 var(--cut, 50%)); }
+.compare .bar { position: absolute; top: 0; bottom: 0; left: var(--cut, 50%); width: 2px; background: var(--core); transform: translateX(-1px); pointer-events: none; }
+.compare .knob { position: absolute; top: 50%; left: var(--cut, 50%); width: 38px; height: 38px; border-radius: 50%; background: var(--sky); border: 2px solid var(--core); transform: translate(-50%, -50%); pointer-events: none; display: grid; place-items: center; color: var(--core); font: 600 0.9rem var(--font-data); }
+.compare .tag { position: absolute; top: 10px; font: 500 0.72rem var(--font-data); letter-spacing: 0.08em; text-transform: uppercase; background: rgba(7,9,16,0.75); padding: 4px 8px; color: var(--star); pointer-events: none; }
+.compare .tag.l { left: 10px; } .compare .tag.r { right: 10px; color: var(--core); }
+.range { width: 100%; max-width: 760px; margin-top: 12px; accent-color: var(--core); }
+.split { display: grid; grid-template-columns: minmax(0, 760px) minmax(0, 1fr); gap: 36px; align-items: start; }
+.notes { display: flex; flex-direction: column; gap: 14px; padding-top: 26px; }
+.notes p { font-size: 0.95rem; }
+
+/* charts */
+.charts { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 32px; margin-top: 26px; align-items: start; }
+.chart { position: relative; }
+.chart h3 { font-size: 1rem; margin-bottom: 4px; }
+.chart .sub { font-size: 0.85rem; color: var(--dim); margin-bottom: 8px; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart text { fill: var(--dim); font: 11px var(--font-data); }
+.legend { display: flex; flex-wrap: wrap; gap: 16px; font: 0.8rem var(--font-data); color: var(--dim); margin-bottom: 6px; }
+.legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+.tip { position: absolute; pointer-events: none; background: var(--sky-2); border: 1px solid var(--rule); padding: 6px 9px; font: 0.76rem/1.4 var(--font-data); color: var(--star); white-space: nowrap; transform: translate(-50%, calc(-100% - 12px)); }
+.covimg { width: 100%; max-width: 100%; display: block; border: 1px solid var(--rule); }
+
+/* journey */
+.steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; margin-top: 26px; }
+.step { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.step .ph { aspect-ratio: 520 / 603; background: #000; border: 1px solid var(--rule); display: grid; place-items: center; overflow: hidden; }
+.step .ph img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.step .num { font: 500 0.75rem var(--font-data); color: var(--core); letter-spacing: 0.08em; }
+.step p { font-size: 0.9rem; }
+
+/* lessons */
+.lessons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; margin-top: 26px; }
+.lessons ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.lessons li { display: grid; grid-template-columns: 22px 1fr; gap: 10px; font-size: 0.95rem; }
+.lessons li b { font-weight: 500; }
+.mark { font: 600 0.9rem var(--font-data); padding-top: 1px; }
+.yes { color: var(--core); } .no { color: var(--dim); }
+footer { border-top: 1px solid var(--rule); padding-block: 32px 48px; font-size: 0.85rem; color: var(--dim); display: flex; flex-direction: column; gap: 8px; }
+
+@media (max-width: 900px) {
+  .hero, .split, .charts, .lessons { grid-template-columns: minmax(0, 1fr); }
+  .intro { position: static; }
+  .figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="hero">
+    <div class="frame" id="frame">
+      <img src="img/v10_wide.jpg" alt="Andromeda Galaxy (M31) with its companions M32 at left and M110 at lower right, a warm golden core crossed by dark dust lanes, in a dense field of stars.">
+      <svg class="compass" viewBox="0 0 64 64" aria-hidden="true">
+        <line x1="26" y1="38" x2="52" y2="41" stroke="#9aa2b6" stroke-width="1.5"/>
+        <line x1="26" y1="38" x2="29" y2="12" stroke="#9aa2b6" stroke-width="1.5"/>
+        <text x="56" y="52" fill="#9aa2b6" font-size="10" font-family="IBM Plex Mono, monospace" text-anchor="middle">N</text>
+        <text x="38" y="12" fill="#9aa2b6" font-size="10" font-family="IBM Plex Mono, monospace" text-anchor="middle">E</text>
+      </svg>
+    </div>
+    <div class="intro">
+      <div class="eyebrow">M31 &middot; November 27, 2026 &middot; Scottsdale, Arizona</div>
+      <h1>Andromeda From the Backyard</h1>
+      <p class="lede">The light in this picture left the Andromeda Galaxy about 2.5 million years ago, before our species existed. On one November night it landed on a 50&nbsp;mm smart telescope, ten seconds at a time.</p>
+      <button class="toggle" id="labels" type="button" aria-pressed="true">Hide labels</button>
+      <div class="card" id="card" aria-live="polite"></div>
+      <p class="hint">Tap a circle on the photo. Gold circles are galaxies and dust; gray ones are stars in our own galaxy.</p>
+    </div>
+  </header>
+</div>
+
+<div class="wrap">
+  <div class="figures" aria-label="The night in numbers">
+    <div class="fig"><b class="mono">483</b><span>ten-second exposures saved by the telescope</span></div>
+    <div class="fig"><b class="mono">69 min</b><span>of light used, from the 415 sharpest frames</span></div>
+    <div class="fig"><b class="mono">95&deg;</b><span>the view rotated as Andromeda crossed overhead</span></div>
+    <div class="fig"><b class="mono">583</b><span>cataloged stars used to calibrate the colors</span></div>
+  </div>
+</div>
+
+<div class="wrap">
+  <section>
+    <div class="split">
+      <div>
+        <div class="eyebrow">Before and after</div>
+        <h2 style="margin-top:10px">Same frames, two results</h2>
+        <div class="compare" id="cmp" style="--cut:50%">
+          <img src="img/seestar_aligned.jpg" alt="The telescope's own in-app stack: a grayish Andromeda in a smaller field.">
+          <img class="after" src="img/v10_wide.jpg" alt="Our reprocessed version from the same exposures.">
+          <div class="bar"></div><div class="knob" aria-hidden="true">&#8596;</div>
+          <span class="tag l">Telescope's own</span><span class="tag r">Our version</span>
+        </div>
+        <label class="dim" for="cut" style="display:block;margin-top:12px;font-size:.85rem">Drag the photo or this slider to compare</label>
+        <input class="range" id="cut" type="range" min="0" max="100" value="50">
+      </div>
+      <div class="notes">
+        <p>Left is what the Seestar produced on its own. Right is ours, rebuilt from the same individual exposures. Both are lined up on the same stars, so you are comparing like for like.</p>
+        <p><b>Color.</b> Ours is calibrated against the measured spectra of 583 cataloged stars. The yellow-gold bulge is real: it is made of old, cool stars.</p>
+        <p><b>Detail.</b> The dark dust lanes and the edge of the spiral disk come through, and the sky stays clean.</p>
+        <p><b>Field.</b> The black areas are sky the telescope's own stack never covered. As the view rotated through the night, different frames saw different edges. We kept all of them, which is how M110 made it into the picture.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">The night</div>
+    <h2 style="margin-top:10px">Two and a half hours under a bright Moon</h2>
+    <p class="dim" style="margin-top:12px">The telescope works on its own once pointed: it takes a ten-second exposure, checks it, and moves on. We scored every saved frame afterwards. A 90% Moon was up, so the sky was far from dark.</p>
+    <div class="charts">
+      <div class="stack">
+        <div class="chart" id="c1">
+          <h3>How sharp each frame was</h3>
+          <div class="sub">Star size in arcseconds. Lower is sharper. Wind, air turbulence and small bumps all show up here.</div>
+          <div class="legend"><span><i style="background:var(--kept)"></i>used (415)</span><span><i style="background:var(--flag)"></i>set aside (52)</span><span id="lostnote"></span></div>
+          <svg id="s1" role="img" aria-label="Scatter chart of star size per frame over the session"></svg>
+        </div>
+        <div class="chart" id="c2">
+          <h3>How far the view had turned</h3>
+          <div class="sub">Degrees, relative to the last frames. The scope's mount tilts and turns rather than following the sky's rotation, so the picture slowly spins, fastest when the target is overhead.</div>
+          <svg id="s2" role="img" aria-label="Line chart of field rotation over the session, from about 90 degrees down to about minus 4 degrees"></svg>
+        </div>
+      </div>
+      <div class="stack">
+        <h3>Where the frames overlapped</h3>
+        <img class="covimg" src="img/coverage.png" alt="Coverage map: a bright oval in the center where nearly all frames overlap, fading to dark edges covered by few frames. A gold rectangle marks the final picture.">
+        <p class="dim" style="font-size:.9rem">Brighter means more frames covered that spot. All frames overlap in the bright center. The edges were only seen part of the night, so they are noisier. The gold box is the final picture, chosen to keep M32 and M110 while staying in well-covered sky.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">Processing</div>
+    <h2 style="margin-top:10px">From gray smudge to galaxy</h2>
+    <p class="dim" style="margin-top:12px">Ten versions in one afternoon. These four show the main steps.</p>
+    <div class="steps">
+      <div class="step"><div class="ph"><img src="img/t0_seestar.jpg" alt="Telescope's own stack"></div><div class="num">STEP 1</div><h3>The telescope's own stack</h3><p class="dim">Automatic and quick, but gray, and only the middle of the field.</p></div>
+      <div class="step"><div class="ph"><img src="img/t1_v04.jpg" alt="Version 4"></div><div class="num">STEP 2 &middot; V04</div><h3>Restacked and calibrated</h3><p class="dim">The 415 best frames on a larger canvas, a gradient removed, colors set from star spectra, and AI noise reduction.</p></div>
+      <div class="step"><div class="ph"><img src="img/t2_v07.jpg" alt="Version 7"></div><div class="num">STEP 3 &middot; V07</div><h3>Dust lanes and color</h3><p class="dim">Local contrast on the galaxy only, richer color with the sky protected, and brighter, crisper stars.</p></div>
+      <div class="step"><div class="ph"><img src="img/t3_v10.jpg" alt="Version 10"></div><div class="num">STEP 4 &middot; V10</div><h3>The final stretch</h3><p class="dim">A stretch that lifts the faint disk while protecting the core, and fixes so the bright centers of M31 and M32 never burn out.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">What we learned</div>
+    <h2 style="margin-top:10px">What worked, and what didn't</h2>
+    <div class="lessons">
+      <ul>
+        <li><span class="mark yes">&#10003;</span><span><b>Keeping every frame.</b> Stacking onto a canvas big enough for all of them kept both companion galaxies.</span></li>
+        <li><span class="mark yes">&#10003;</span><span><b>AI noise reduction.</b> Smoothed the sky as well as the classic filter did, without smearing faint stars.</span></li>
+        <li><span class="mark yes">&#10003;</span><span><b>A shaped stretch.</b> Brightening the faint disk specifically, rather than everything at once, gave a fuller galaxy.</span></li>
+        <li><span class="mark yes">&#10003;</span><span><b>Brightening stars, not sharpening them.</b> Same size, more punch, no artifacts.</span></li>
+      </ul>
+      <ul>
+        <li><span class="mark no">&#10007;</span><span><b>Sharpening the stars.</b> Visible sharpening put dark rings around them. The softness comes from the air, not the processing.</span></li>
+        <li><span class="mark no">&#10007;</span><span><b>AI background removal.</b> Andromeda fills the frame, and the AI mistook a fifth of its outer disk for sky.</span></li>
+        <li><span class="mark no">&#10007;</span><span><b>A rotated crop.</b> No tilted frame could hold all three galaxies without empty corners.</span></li>
+        <li><span class="mark no">&#10007;</span><span><b>Beating the Moon.</b> The faint outer arms, which are bluish in deep images, need a dark night. No processing step can recover light that never arrived.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <footer>
+    <div><b style="color:var(--star)">Equipment</b> &middot; ZWO Seestar S50 smart telescope (50 mm, 250 mm focal length), alt-azimuth mount, 10-second exposures through its IR-cut filter.</div>
+    <div><b style="color:var(--star)">Software</b> &middot; Siril 1.4.5 (stacking, calibration, stretching), GraXpert 3.0.2 (AI noise reduction), and a custom Python processing pipeline.</div>
+    <div><b style="color:var(--star)">Data</b> &middot; Star positions, colors and distances from ESA's Gaia DR3 catalog, via the VizieR service. Image scale 2.37&Prime; per pixel; this view spans about 0.9&deg; &times; 1.05&deg;, two full Moons tall.</div>
+  </footer>
+</div>
+
+<script id="subs-data" type="application/json">{"start":"20:39","rows":[[0.0,8.14,90.89,"kept"],[0.19,7.03,90.57,"kept"],[0.38,7.62,90.3,"kept"],[0.58,7.52,90.0,"flagged"],[0.77,6.89,89.72,"kept"],[1.19,7.03,89.09,"kept"],[1.38,7.66,88.76,"flagged"],[1.58,7.47,88.46,"flagged"],[1.77,7.24,88.13,"kept"],[1.97,6.85,87.83,"kept"],[2.42,7.03,87.17,"kept"],[2.61,6.31,86.88,"kept"],[2.8,6.56,86.58,"kept"],[3.0,7.55,86.27,"flagged"],[3.49,6.55,85.41,"kept"],[3.69,6.81,85.1,"kept"],[3.88,6.84,84.81,"kept"],[4.27,6.64,84.24,"kept"],[4.46,6.85,83.95,"kept"],[4.65,6.81,83.65,"kept"],[4.84,7.37,83.33,"kept"],[5.04,7.06,83.0,"kept"],[5.45,7.32,82.43,"kept"],[5.65,7.01,82.13,"kept"],[5.84,7.54,81.83,"kept"],[6.03,7.17,81.55,"kept"],[6.23,7.3,81.25,"kept"],[6.66,7.8,80.88,"kept"],[6.85,7.22,80.56,"kept"],[7.04,8.11,80.24,"flagged"],[7.24,6.87,79.91,"kept"],[7.43,7.09,79.61,"kept"],[8.06,7.23,78.52,"kept"],[8.25,6.89,78.23,"kept"],[8.44,7.08,77.91,"kept"],[8.63,8.1,77.6,"flagged"],[8.83,7.38,77.27,"kept"],[9.19,6.98,76.6,"kept"],[9.38,7.36,76.32,"kept"],[9.58,6.83,76.04,"kept"],[9.77,6.65,75.75,"kept"],[9.97,7.26,75.45,"kept"],[10.32,7.28,74.65,"kept"],[10.51,6.76,74.34,"kept"],[10.7,7.02,74.04,"kept"],[10.9,7.2,73.75,"kept"],[11.09,6.79,73.47,"kept"],[11.51,6.67,72.88,"kept"],[11.7,6.57,72.6,"kept"],[12.09,7.53,71.97,"flagged"],[12.28,6.59,71.66,"kept"],[12.48,7.11,71.35,"kept"],[12.67,6.93,71.05,"kept"],[12.86,6.95,70.78,"kept"],[13.3,7.85,70.55,"kept"],[13.49,8.31,70.29,"flagged"],[13.68,7.21,70.0,"kept"],[13.87,8.0,69.72,"kept"],[14.07,9.64,69.41,"flagged"],[14.49,7.02,68.3,"kept"],[14.68,7.51,68.02,"kept"],[14.88,7.04,67.75,"kept"],[15.07,6.95,67.48,"kept"],[15.26,7.2,67.21,"kept"],[15.68,6.97,66.64,"kept"],[15.88,7.71,66.33,"flagged"],[16.07,7.03,66.03,"kept"],[16.26,6.7,65.74,"kept"],[16.46,7.54,65.47,"kept"],[16.83,7.46,64.94,"kept"],[17.02,6.92,64.68,"kept"],[17.21,6.73,64.41,"kept"],[17.4,7.24,64.13,"kept"],[17.6,8.45,63.82,"flagged"],[18.04,7.1,63.48,"kept"],[18.24,8.01,63.17,"flagged"],[18.43,6.9,62.9,"kept"],[18.62,7.02,62.63,"kept"],[18.81,7.49,62.37,"kept"],[19.17,8.26,61.34,"kept"],[19.36,8.85,61.07,"flagged"],[19.55,8.0,60.79,"kept"],[19.75,6.66,60.51,"kept"],[19.94,6.89,60.23,"kept"],[20.38,7.16,60.28,"kept"],[20.57,6.28,60.02,"kept"],[20.76,6.82,59.76,"kept"],[20.95,6.78,59.51,"kept"],[21.15,7.59,59.26,"flagged"],[21.58,7.28,58.36,"kept"],[21.77,8.24,58.11,"flagged"],[21.97,6.96,57.83,"kept"],[22.16,6.59,57.56,"kept"],[22.35,6.93,57.3,"kept"],[22.7,7.0,56.76,"kept"],[22.9,6.84,56.53,"kept"],[23.09,7.13,56.29,"kept"],[23.28,6.47,56.05,"kept"],[23.48,6.63,55.8,"kept"],[23.93,7.29,55.48,"kept"],[24.12,7.86,55.2,"flagged"],[24.31,6.45,54.95,"kept"],[24.5,6.55,54.69,"kept"],[24.7,6.22,54.44,"kept"],[25.07,null,null,"lost"],[25.26,6.54,53.58,"kept"],[25.46,8.16,53.35,"flagged"],[25.65,6.56,53.11,"kept"],[25.84,7.01,52.88,"kept"],[27.91,10.75,49.81,"flagged"],[29.28,6.76,48.72,"kept"],[29.47,6.76,48.5,"kept"],[29.67,8.18,48.29,"kept"],[29.85,7.14,48.08,"kept"],[30.05,7.57,47.86,"kept"],[30.48,6.66,47.48,"kept"],[30.67,6.5,47.27,"kept"],[30.86,7.19,47.04,"kept"],[31.06,7.04,46.83,"kept"],[31.25,9.25,46.6,"flagged"],[31.68,6.64,46.12,"kept"],[32.48,7.19,44.89,"kept"],[32.67,6.02,44.69,"kept"],[32.87,6.54,44.49,"kept"],[33.06,8.41,44.3,"kept"],[33.25,7.21,44.07,"kept"],[34.18,6.75,42.93,"kept"],[34.37,7.5,42.73,"kept"],[34.56,7.09,42.54,"kept"],[34.76,7.46,42.37,"kept"],[34.95,7.5,42.18,"kept"],[35.39,8.47,41.88,"kept"],[35.58,7.15,41.7,"kept"],[35.78,8.21,41.5,"kept"],[35.97,7.31,41.32,"kept"],[36.16,9.12,41.11,"flagged"],[36.59,7.12,40.68,"kept"],[37.02,7.0,40.9,"kept"],[37.44,7.31,40.44,"kept"],[37.86,8.49,39.63,"flagged"],[38.43,8.63,38.9,"kept"],[38.62,7.97,38.73,"kept"],[38.82,7.71,38.56,"kept"],[39.01,7.59,38.37,"kept"],[39.2,11.98,38.21,"flagged"],[40.5,7.03,37.24,"kept"],[40.92,10.2,37.55,"flagged"],[41.34,7.76,36.86,"kept"],[41.73,8.85,36.02,"kept"],[42.11,6.73,35.4,"kept"],[42.54,6.29,35.46,"kept"],[42.73,6.84,35.3,"kept"],[42.92,6.59,35.14,"kept"],[43.31,7.38,34.79,"kept"],[43.5,7.37,34.62,"kept"],[43.69,8.11,34.44,"kept"],[43.89,6.44,34.29,"kept"],[44.08,6.31,34.12,"kept"],[44.53,6.99,33.86,"kept"],[44.72,7.1,33.71,"kept"],[44.91,6.12,33.56,"kept"],[45.11,8.1,33.4,"kept"],[45.3,8.62,33.27,"kept"],[46.81,8.09,31.59,"kept"],[47.24,7.56,32.29,"kept"],[47.66,8.37,32.25,"kept"],[48.08,9.08,31.35,"flagged"],[48.46,9.1,30.0,"kept"],[48.85,6.11,29.63,"kept"],[49.27,6.28,30.07,"kept"],[49.7,6.14,30.39,"kept"],[50.12,9.05,30.14,"kept"],[50.55,8.52,29.2,"kept"],[50.93,6.3,28.16,"kept"],[51.36,6.23,27.95,"kept"],[51.78,9.44,28.49,"kept"],[52.21,null,null,"lost"],[52.63,8.06,28.92,"kept"],[53.13,8.71,27.41,"flagged"],[53.32,8.22,27.29,"kept"],[53.51,7.8,27.17,"kept"],[53.7,6.33,27.04,"kept"],[54.15,8.47,26.73,"kept"],[54.34,9.65,26.61,"flagged"],[54.53,7.4,26.5,"kept"],[54.73,7.37,26.38,"kept"],[54.92,6.79,26.25,"kept"],[55.29,11.41,25.91,"flagged"],[55.48,7.09,25.79,"kept"],[55.67,5.86,25.67,"kept"],[55.87,8.09,25.54,"kept"],[56.06,6.42,25.41,"kept"],[56.42,8.17,24.91,"kept"],[56.85,7.8,25.28,"kept"],[57.27,5.97,25.17,"kept"],[58.07,6.44,24.12,"kept"],[58.45,6.8,23.85,"kept"],[58.64,9.31,23.73,"flagged"],[58.84,6.52,23.64,"kept"],[59.03,8.5,23.54,"kept"],[59.22,7.95,23.43,"kept"],[59.59,7.09,23.19,"kept"],[59.78,8.83,23.08,"kept"],[59.97,7.94,22.98,"kept"],[60.16,6.04,22.87,"kept"],[60.36,5.81,22.77,"kept"],[60.8,6.81,22.69,"kept"],[61.22,7.06,22.89,"kept"],[61.64,6.63,22.7,"kept"],[62.06,7.26,21.72,"kept"],[62.83,7.47,21.05,"kept"],[63.25,6.24,21.92,"kept"],[63.67,8.11,22.53,"kept"],[64.26,6.74,20.88,"kept"],[64.45,6.14,20.78,"kept"],[64.64,6.28,20.68,"kept"],[64.83,7.06,20.58,"kept"],[65.28,6.16,20.23,"kept"],[65.47,5.8,20.14,"kept"],[65.66,7.12,20.05,"kept"],[65.85,7.21,19.96,"kept"],[66.05,6.49,19.86,"kept"],[66.41,5.52,19.6,"kept"],[66.6,6.88,19.5,"kept"],[66.79,6.26,19.42,"kept"],[66.99,6.54,19.33,"kept"],[67.18,null,null,"lost"],[67.62,6.87,19.21,"kept"],[67.81,9.24,19.12,"flagged"],[68.0,5.95,19.04,"kept"],[68.2,5.8,18.95,"kept"],[68.39,5.91,18.85,"kept"],[68.83,8.06,18.78,"flagged"],[69.03,6.5,18.69,"kept"],[69.41,7.18,18.49,"kept"],[69.61,8.2,18.4,"kept"],[69.8,9.76,18.33,"flagged"],[70.19,null,null,"lost"],[70.38,7.98,18.0,"kept"],[70.57,7.76,17.92,"kept"],[70.77,7.82,17.81,"flagged"],[70.96,7.42,17.72,"kept"],[71.4,7.36,17.47,"kept"],[71.59,5.16,17.38,"kept"],[71.78,5.82,17.29,"kept"],[71.98,5.6,17.21,"kept"],[72.17,5.73,17.13,"kept"],[72.6,6.79,16.69,"kept"],[72.98,7.0,16.39,"kept"],[73.4,6.28,16.26,"kept"],[73.83,8.91,16.35,"flagged"],[74.02,7.44,16.29,"kept"],[74.21,7.01,16.21,"kept"],[74.41,7.02,16.13,"kept"],[74.6,8.44,16.06,"kept"],[75.03,6.47,15.84,"kept"],[75.22,5.68,15.76,"kept"],[75.42,5.52,15.68,"kept"],[75.61,6.36,15.61,"kept"],[75.8,7.19,15.53,"kept"],[76.24,7.12,15.09,"kept"],[76.63,7.45,14.61,"kept"],[77.05,6.73,14.83,"kept"],[77.48,7.23,14.99,"kept"],[77.9,8.24,15.34,"kept"],[78.32,9.03,15.2,"flagged"],[78.74,5.65,14.24,"kept"],[79.32,6.89,14.05,"kept"],[79.51,5.67,13.99,"kept"],[79.7,6.23,13.91,"kept"],[79.89,7.51,13.83,"kept"],[80.33,5.73,13.34,"kept"],[80.72,7.15,13.05,"kept"],[81.14,6.47,12.96,"kept"],[81.57,null,null,"lost"],[81.99,7.81,13.62,"flagged"],[82.41,7.75,13.7,"kept"],[82.83,6.5,12.87,"kept"],[83.33,9.13,12.51,"kept"],[83.52,9.7,12.44,"kept"],[83.71,8.04,12.38,"kept"],[83.91,11.48,12.3,"flagged"],[84.35,9.7,12.23,"kept"],[84.54,9.31,12.17,"kept"],[84.93,8.53,12.03,"flagged"],[85.12,5.96,11.97,"kept"],[85.31,6.45,11.9,"kept"],[85.5,6.94,11.83,"kept"],[85.7,8.65,11.77,"flagged"],[86.14,null,null,"lost"],[86.56,7.71,11.46,"kept"],[87.37,5.8,10.45,"kept"],[87.79,7.95,10.41,"kept"],[88.21,6.71,10.88,"kept"],[88.79,7.95,10.58,"kept"],[88.98,6.53,10.52,"kept"],[89.18,7.39,10.45,"kept"],[89.37,7.96,10.39,"kept"],[90.19,5.99,9.89,"kept"],[90.61,7.55,9.83,"kept"],[90.8,8.18,9.77,"flagged"],[91.0,8.11,9.72,"flagged"],[91.19,8.24,9.64,"kept"],[91.97,8.18,9.47,"flagged"],[92.16,null,null,"lost"],[92.35,7.89,9.35,"kept"],[92.55,7.06,9.29,"kept"],[92.74,6.64,9.22,"kept"],[93.19,6.54,9.02,"kept"],[93.95,6.93,8.37,"kept"],[94.38,5.86,8.81,"kept"],[94.95,7.27,8.57,"kept"],[95.14,5.47,8.51,"kept"],[95.33,5.59,8.44,"kept"],[95.53,5.34,8.38,"kept"],[95.88,8.14,8.15,"kept"],[96.07,6.39,8.1,"kept"],[96.27,null,null,"lost"],[96.46,7.61,7.99,"kept"],[96.65,null,null,"lost"],[97.1,9.11,7.83,"flagged"],[97.9,null,null,"lost"],[98.33,7.75,7.9,"kept"],[98.75,null,null,"lost"],[99.32,7.98,7.24,"kept"],[99.51,6.37,7.17,"kept"],[99.71,6.7,7.13,"kept"],[99.9,8.04,7.07,"kept"],[100.26,6.7,6.93,"kept"],[100.45,5.42,6.87,"kept"],[100.65,6.66,6.82,"kept"],[100.84,5.56,6.76,"kept"],[101.03,6.19,6.71,"kept"],[101.48,7.49,6.62,"kept"],[101.91,8.77,6.69,"kept"],[102.33,8.06,6.69,"kept"],[102.76,6.26,6.43,"kept"],[103.18,5.34,5.73,"kept"],[103.57,5.49,4.84,"kept"],[104.15,5.93,5.93,"kept"],[104.34,5.9,5.87,"kept"],[104.53,8.88,5.83,"kept"],[104.73,7.12,5.78,"kept"],[105.16,6.04,5.53,"kept"],[105.55,9.31,5.21,"flagged"],[105.93,6.62,4.85,"kept"],[106.36,6.33,4.89,"kept"],[106.78,5.87,5.36,"kept"],[107.37,6.08,4.99,"kept"],[107.56,5.77,4.94,"kept"],[107.75,7.11,4.89,"kept"],[107.95,5.41,4.83,"kept"],[108.39,5.38,4.72,"kept"],[108.58,9.99,4.68,"kept"],[108.77,5.95,4.63,"kept"],[108.96,7.67,4.57,"kept"],[109.16,6.65,4.53,"kept"],[109.53,5.94,4.3,"kept"],[109.72,6.23,4.25,"kept"],[109.91,6.65,4.2,"kept"],[110.11,6.17,4.15,"kept"],[110.3,7.56,4.1,"kept"],[110.72,7.46,4.01,"kept"],[110.91,6.72,3.96,"kept"],[111.11,7.83,3.92,"flagged"],[111.49,8.48,3.8,"flagged"],[111.69,7.08,3.76,"kept"],[112.11,7.87,3.8,"kept"],[112.53,7.79,4.02,"kept"],[113.33,8.56,3.52,"flagged"],[113.82,5.95,3.34,"kept"],[114.01,5.55,3.29,"kept"],[114.21,5.64,3.24,"kept"],[114.4,6.54,3.19,"kept"],[114.77,6.34,3.06,"kept"],[114.97,5.75,3.01,"kept"],[115.16,5.71,2.96,"kept"],[115.35,7.7,2.92,"kept"],[115.55,5.77,2.87,"kept"],[115.99,7.57,2.84,"kept"],[116.41,6.58,2.98,"kept"],[116.83,5.73,3.12,"kept"],[117.26,6.8,2.68,"kept"],[117.74,5.39,2.37,"kept"],[117.94,7.48,2.33,"kept"],[118.13,7.54,2.3,"kept"],[118.32,5.78,2.25,"kept"],[118.67,null,null,"lost"],[118.86,null,null,"lost"],[119.25,6.51,2.0,"kept"],[119.44,7.47,1.96,"flagged"],[119.63,6.58,1.92,"kept"],[119.82,7.05,1.88,"kept"],[120.02,7.87,1.83,"kept"],[120.47,6.17,1.65,"kept"],[120.66,7.9,1.61,"kept"],[120.85,7.23,1.57,"kept"],[121.24,6.24,1.33,"kept"],[121.66,5.64,1.4,"kept"],[122.08,5.64,1.62,"kept"],[122.5,5.26,2.13,"kept"],[123.09,5.49,1.16,"kept"],[123.28,6.63,1.12,"kept"],[123.47,6.58,1.08,"kept"],[123.66,7.23,1.03,"kept"],[124.11,9.75,0.99,"flagged"],[124.3,8.33,0.95,"kept"],[124.5,5.67,0.91,"kept"],[124.69,8.49,0.87,"kept"],[124.89,7.74,0.83,"kept"],[125.33,9.76,0.68,"flagged"],[125.76,9.31,0.3,"kept"],[126.52,null,null,"lost"],[127.1,7.13,0.26,"kept"],[127.3,7.41,0.24,"kept"],[127.49,6.56,0.18,"kept"],[127.68,5.42,0.14,"kept"],[128.05,5.81,0.0,"kept"],[128.24,5.44,-0.04,"kept"],[128.43,8.13,-0.08,"flagged"],[128.63,5.46,-0.12,"kept"],[128.82,5.51,-0.16,"kept"],[129.18,6.95,-0.31,"kept"],[129.37,5.51,-0.34,"kept"],[129.57,7.44,-0.37,"kept"],[129.76,7.12,-0.42,"kept"],[129.95,7.48,-0.46,"kept"],[130.32,6.65,-0.68,"kept"],[130.74,6.5,-0.76,"kept"],[131.16,7.39,-0.63,"kept"],[131.58,7.81,-0.19,"kept"],[132.01,null,null,"lost"],[132.5,8.03,-0.83,"kept"],[132.69,8.49,-0.87,"kept"],[132.88,9.36,-0.9,"kept"],[133.07,8.12,-0.94,"kept"],[133.51,6.12,-1.1,"kept"],[133.9,6.99,-1.43,"kept"],[134.28,5.73,-1.77,"kept"],[134.85,5.84,-1.35,"kept"],[135.04,6.36,-1.39,"kept"],[135.24,5.67,-1.42,"kept"],[135.43,5.87,-1.46,"kept"],[135.8,6.71,-1.54,"kept"],[135.99,5.93,-1.58,"kept"],[136.18,6.04,-1.62,"kept"],[136.38,6.16,-1.66,"kept"],[136.57,7.03,-1.7,"kept"],[137.01,5.89,-1.73,"kept"],[137.2,7.82,-1.78,"kept"],[137.39,7.48,-1.81,"kept"],[137.58,6.02,-1.85,"kept"],[137.78,7.39,-1.88,"kept"],[138.22,8.25,-1.92,"flagged"],[138.64,null,null,"lost"],[139.06,6.96,-2.49,"kept"],[139.44,7.94,-3.04,"kept"],[140.03,6.91,-2.34,"kept"],[140.22,6.15,-2.38,"kept"],[140.41,6.23,-2.41,"kept"],[140.61,5.54,-2.45,"kept"],[141.05,6.69,-2.54,"kept"],[141.47,6.6,-2.75,"kept"],[141.86,6.17,-3.16,"kept"],[142.24,6.0,-3.27,"kept"],[142.66,6.42,-3.06,"kept"],[143.23,7.02,-3.0,"kept"],[143.43,6.16,-3.04,"kept"],[143.62,5.66,-3.07,"kept"],[143.81,5.9,-3.11,"kept"],[144.24,5.72,-3.14,"kept"],[144.44,5.71,-3.17,"kept"],[144.63,5.61,-3.21,"kept"],[144.82,7.77,-3.24,"kept"],[145.02,7.15,-3.28,"kept"],[145.46,7.48,-3.38,"kept"],[145.89,6.61,-3.61,"kept"],[146.27,9.07,-4.01,"flagged"],[147.23,6.24,-3.72,"kept"],[147.42,6.41,-3.74,"kept"],[147.62,5.98,-3.79,"kept"],[147.81,5.32,-3.82,"kept"],[148.24,5.73,-3.82,"kept"]]}</script>
+<script>
+(() => {
+  const OBJ = [
+    { id: "m31", short: "M31", x: .4957, y: .4500, kind: "Spiral galaxy",
+      title: "M31, the Andromeda Galaxy",
+      text: "The nearest large galaxy to our own and the most distant thing most people can see with the naked eye. Roughly a trillion stars in a disk larger than the Milky Way. The warm glow at the center is a crowd of old, cool stars.",
+      facts: [["Distance", "about 2.5 million light-years"], ["Light left", "before modern humans existed"], ["Heading", "toward us at about 110 km/s; a merger is possible in roughly 5 billion years"], ["In our sky", "about 3° long, six full Moons. This photo shows its middle third."]] },
+    { id: "dust", short: "dust lane", x: .413, y: .581, kind: "Inside M31",
+      title: "The dust lanes",
+      text: "Clouds of interstellar dust in Andromeda's spiral arms, seen at a steep angle. Dust blocks and reddens the starlight behind it, so the lanes look dark brown against the glowing disk. Seeing them clearly was one of the main goals of the processing.",
+      facts: [["Made of", "tiny grains of carbon and silicates"], ["Also where", "new stars are forming"]] },
+    { id: "m32", short: "M32", x: .0536, y: .4150, kind: "Satellite galaxy",
+      title: "M32",
+      text: "A small, dense elliptical galaxy orbiting Andromeda. Hundreds of millions of stars packed into a bright ball. It may be the leftover core of a larger galaxy that Andromeda stripped bare.",
+      facts: [["Distance", "about 2.5 million light-years, same as M31"], ["Size", "about 6,500 light-years across"]] },
+    { id: "m110", short: "M110", x: .8993, y: .9119, kind: "Satellite galaxy",
+      title: "M110",
+      text: "Andromeda's other bright companion, a faint, diffuse dwarf galaxy. It sat near the edge of what the telescope covered and only made it in because we kept every frame.",
+      facts: [["Distance", "about 2.7 million light-years"], ["Also called", "NGC 205"]] }
+  ];
+  const STARS = [
+    { x: .1461, y: .456, ly: 437, bprp: .83, g: 9.14 },
+    { x: .9643, y: .5157, ly: 653, bprp: 1.17, g: 9.17 },
+    { x: .9622, y: .8108, ly: 944, bprp: .57, g: 9.22 },
+    { x: .857, y: .2478, ly: 1415, bprp: 1.22, g: 8.73 },
+    { x: .2238, y: .3346, ly: 1561, bprp: 1.17, g: 8.92 },
+    { x: .593, y: .0914, ly: 1702, bprp: 1.16, g: 8.89 }
+  ];
+  const colorWord = c => c < .7 ? "white" : c < 1.0 ? "yellow-white" : "orange";
+  STARS.forEach((s, i) => {
+    OBJ.push({ id: "s" + i, star: true, short: s.ly.toLocaleString() + " ly", x: s.x, y: s.y, kind: "Star in our galaxy",
+      title: "A foreground star, " + s.ly.toLocaleString() + " light-years away",
+      text: "This star belongs to our own Milky Way. Its light took about " + s.ly.toLocaleString() + " years to reach us. Andromeda is roughly " + Math.round(2500000 / s.ly).toLocaleString() + " times farther away, so every point of light in the photo that isn't the galaxy is a near neighbor by comparison.",
+      facts: [["Distance", s.ly.toLocaleString() + " light-years (Gaia parallax)"], ["Color", colorWord(s.bprp) + " (BP−RP " + s.bprp.toFixed(2) + ")"], ["Brightness", "magnitude " + s.g.toFixed(1) + ", about 15 times too faint for the naked eye"]] });
+  });
+  const frame = document.getElementById("frame"), card = document.getElementById("card");
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  function show(o) {
+    card.innerHTML = '<div class="kind">' + esc(o.kind) + '</div><h2 style="font-size:1.5rem">' + esc(o.title) + '</h2><p>' + esc(o.text) + '</p><dl>' +
+      o.facts.map(f => '<dt>' + esc(f[0]) + '</dt><dd>' + esc(f[1]) + '</dd>').join("") + '</dl>';
+    frame.querySelectorAll(".spot").forEach(b => b.setAttribute("aria-pressed", b.dataset.id === o.id ? "true" : "false"));
+  }
+  OBJ.forEach(o => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "spot" + (o.star ? " star" : ""); b.dataset.id = o.id; b.dataset.short = o.short;
+    b.style.left = (o.x * 100) + "%"; b.style.top = (o.y * 100) + "%";
+    b.setAttribute("aria-label", o.title); b.addEventListener("click", () => show(o));
+    frame.appendChild(b);
+  });
+  show(OBJ[0]);
+  const tg = document.getElementById("labels");
+  tg.addEventListener("click", () => { const off = frame.classList.toggle("nolabels"); tg.textContent = off ? "Show labels" : "Hide labels"; tg.setAttribute("aria-pressed", off ? "false" : "true"); });
+
+  // before / after
+  const cmp = document.getElementById("cmp"), rng = document.getElementById("cut");
+  const setCut = v => { v = Math.max(0, Math.min(100, v)); cmp.style.setProperty("--cut", v + "%"); rng.value = v; };
+  rng.addEventListener("input", () => setCut(+rng.value));
+  let drag = false;
+  const fromEv = e => { const r = cmp.getBoundingClientRect(); setCut((e.clientX - r.left) / r.width * 100); };
+  cmp.addEventListener("pointerdown", e => { drag = true; cmp.setPointerCapture(e.pointerId); fromEv(e); });
+  cmp.addEventListener("pointermove", e => { if (drag) fromEv(e); });
+  cmp.addEventListener("pointerup", () => { drag = false; });
+  cmp.addEventListener("pointercancel", () => { drag = false; });
+
+  // charts
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (n, a, p) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
+  const clock = (start, m) => { const [h, mm] = start.split(":").map(Number); const t = h * 60 + mm + m; return String(Math.floor(t / 60) % 24).padStart(2, "0") + ":" + String(Math.round(t % 60)).padStart(2, "0"); };
+  function axes(svg, W, H, M, x, y, yTicks, start, xmax) {
+    const g = el("g", {}, svg);
+    yTicks.forEach(t => { el("line", { x1: M.l, x2: W - M.r, y1: y(t), y2: y(t), stroke: "var(--rule)", "stroke-width": 1 }, g); const tx = el("text", { x: M.l - 8, y: y(t) + 4, "text-anchor": "end" }, g); tx.textContent = t; });
+    const [h, mm] = start.split(":").map(Number); const s0 = h * 60 + mm;
+    for (let m = 30 - (s0 % 30); m <= xmax; m += 30) { const tx = el("text", { x: x(m), y: H - M.b + 18, "text-anchor": "middle" }, g); tx.textContent = clock(start, m); el("line", { x1: x(m), x2: x(m), y1: H - M.b, y2: H - M.b + 5, stroke: "var(--dim)" }, g); }
+    el("line", { x1: M.l, x2: W - M.r, y1: H - M.b, y2: H - M.b, stroke: "var(--dim)", "stroke-width": 1 }, g);
+  }
+  function tipFor(box) { const t = document.createElement("div"); t.className = "tip"; t.hidden = true; box.appendChild(t); return t; }
+  Promise.resolve(JSON.parse(document.getElementById("subs-data").textContent)).then(d => {
+    const rows = d.rows, xmax = rows[rows.length - 1][0];
+    const lost = rows.filter(r => r[3] === "lost").length;
+    document.getElementById("lostnote").textContent = lost + " frames too poor to align";
+    // chart 1: scatter
+    { const svg = document.getElementById("s1"), W = 640, H = 260, M = { l: 40, r: 12, t: 10, b: 30 };
+      svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+      const vals = rows.filter(r => r[1] != null);
+      const ymin = 4, ymax = 13;
+      const x = m => M.l + m / xmax * (W - M.l - M.r), y = v => H - M.b - (v - ymin) / (ymax - ymin) * (H - M.t - M.b);
+      axes(svg, W, H, M, x, y, [5, 7, 9, 11, 13], d.start, xmax);
+      const u = el("text", { x: M.l - 8, y: M.t - 0, "text-anchor": "end" }, svg); u.textContent = "″";
+      const g = el("g", {}, svg);
+      vals.forEach(r => el("circle", { cx: x(r[0]), cy: y(Math.min(r[1], ymax)), r: 3.2, fill: r[3] === "kept" ? "var(--kept)" : "var(--flag)", stroke: "var(--sky)", "stroke-width": 1 }, g));
+      const hl = el("circle", { r: 6, fill: "none", stroke: "var(--star)", "stroke-width": 1.5, visibility: "hidden" }, svg);
+      const box = document.getElementById("c1"), tip = tipFor(box);
+      const hit = el("rect", { x: M.l, y: M.t, width: W - M.l - M.r, height: H - M.t - M.b, fill: "transparent" }, svg);
+      const move = e => { const r = svg.getBoundingClientRect(), sx = (e.clientX - r.left) / r.width * W, sy = (e.clientY - r.top) / r.height * H;
+        let best = null, bd = 1e9; vals.forEach(v => { const dd = (x(v[0]) - sx) ** 2 + (y(Math.min(v[1], ymax)) - sy) ** 2; if (dd < bd) { bd = dd; best = v; } });
+        if (!best || bd > 900) { tip.hidden = true; hl.setAttribute("visibility", "hidden"); return; }
+        hl.setAttribute("cx", x(best[0])); hl.setAttribute("cy", y(Math.min(best[1], ymax))); hl.setAttribute("visibility", "visible");
+        tip.innerHTML = clock(d.start, best[0]) + " &middot; " + best[1].toFixed(1) + "&Prime; &middot; " + (best[3] === "kept" ? "used" : "set aside");
+        const br = box.getBoundingClientRect(); tip.style.left = (r.left - br.left + x(best[0]) / W * r.width) + "px"; tip.style.top = (r.top - br.top + y(Math.min(best[1], ymax)) / H * r.height) + "px"; tip.hidden = false; };
+      hit.addEventListener("pointermove", move); hit.addEventListener("pointerleave", () => { tip.hidden = true; hl.setAttribute("visibility", "hidden"); });
+    }
+    // chart 2: rotation line
+    { const svg = document.getElementById("s2"), W = 640, H = 200, M = { l: 40, r: 12, t: 10, b: 30 };
+      svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+      const vals = rows.filter(r => r[2] != null);
+      const x = m => M.l + m / xmax * (W - M.l - M.r), y = v => H - M.b - (v + 10) / 110 * (H - M.t - M.b);
+      axes(svg, W, H, M, x, y, [0, 30, 60, 90], d.start, xmax);
+      const u = el("text", { x: M.l - 8, y: M.t - 0, "text-anchor": "end" }, svg); u.textContent = "°";
+      el("path", { d: vals.map((r, i) => (i ? "L" : "M") + x(r[0]).toFixed(1) + " " + y(r[2]).toFixed(1)).join(""), fill: "none", stroke: "var(--core)", "stroke-width": 2, "stroke-linejoin": "round" }, svg);
+      const cross = el("line", { y1: M.t, y2: H - M.b, stroke: "var(--dim)", "stroke-width": 1, visibility: "hidden" }, svg);
+      const dot = el("circle", { r: 4.5, fill: "var(--core)", stroke: "var(--sky)", "stroke-width": 2, visibility: "hidden" }, svg);
+      const box = document.getElementById("c2"), tip = tipFor(box);
+      const hit = el("rect", { x: M.l, y: M.t, width: W - M.l - M.r, height: H - M.t - M.b, fill: "transparent" }, svg);
+      hit.addEventListener("pointermove", e => { const r = svg.getBoundingClientRect(), sx = (e.clientX - r.left) / r.width * W;
+        let best = vals[0]; vals.forEach(v => { if (Math.abs(x(v[0]) - sx) < Math.abs(x(best[0]) - sx)) best = v; });
+        cross.setAttribute("x1", x(best[0])); cross.setAttribute("x2", x(best[0])); cross.setAttribute("visibility", "visible");
+        dot.setAttribute("cx", x(best[0])); dot.setAttribute("cy", y(best[2])); dot.setAttribute("visibility", "visible");
+        tip.innerHTML = clock(d.start, best[0]) + " &middot; " + best[2].toFixed(0) + "&deg; turned";
+        const br = box.getBoundingClientRect(); tip.style.left = (r.left - br.left + x(best[0]) / W * r.width) + "px"; tip.style.top = (r.top - br.top + y(best[2]) / H * r.height) + "px"; tip.hidden = false; });
+      hit.addEventListener("pointerleave", () => { tip.hidden = true; cross.setAttribute("visibility", "hidden"); dot.setAttribute("visibility", "hidden"); });
+    }
+  }).catch(() => { document.getElementById("lostnote").textContent = "Chart data could not be loaded."; });
+})();
+</script>
+
+</body>
+</html>
